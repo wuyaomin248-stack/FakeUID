@@ -25,14 +25,14 @@ def build():
     env['VSLANG'] = '1033'
     OUT.mkdir(parents=True, exist_ok=True)
     subprocess.run([
-        compiler, "/nologo", "/std:c++20", "/O2",
+        compiler, "/nologo", "/Brepro", "/std:c++20", "/O2",
         "/MD", "/EHsc", "/W4", "/WX", "/utf-8", "/permissive-", "/LD",
         "/DWIN32_LEAN_AND_MEAN", "/DNOMINMAX",
-        "/I" + str(args.sdk), "/I" + str(JSON_INCLUDE),
-        "/Fo" + str(OUT) + os.sep,
-        str(ROOT / "plugin.cpp"), str(ROOT / "uid_runtime.cpp"),
-        "/link", "/OUT:" + str(OUT / "plugin.dll"), "/INCREMENTAL:NO", "/Brepro",
-        "/IMPLIB:" + str(OUT / "plugin.lib"), "kernel32.lib",
+        "/I" + os.path.relpath(args.sdk, ROOT), "/I" + os.path.relpath(JSON_INCLUDE, ROOT),
+        "/Fo" + str(Path("out/FakeUID")) + os.sep,
+        "plugin.cpp", "uid_runtime.cpp",
+        "/link", "/OUT:out/FakeUID/plugin.dll", "/INCREMENTAL:NO", "/Brepro",
+        "/IMPLIB:out/FakeUID/plugin.lib", "kernel32.lib",
     ], check=True, cwd=ROOT, env=env)
     shutil.copy2(ROOT / "manifest.json", OUT / "manifest.json")
     shutil.copytree(ROOT / "locales", OUT / "locales", dirs_exist_ok=True)
