@@ -6,7 +6,7 @@
 
 ## 使用
 
-1. 安装 [Cabbird v1.2.1](https://github.com/CabbirdAP/Cabbird/releases/tag/v1.2.1)，下载本仓库 Release 的 **Windows x64 安装包**；系统需有 Microsoft Visual C++ 2015–2022 x64 运行库。
+1. 安装 [Cabbird v1.5.1](https://github.com/CabbirdAP/Cabbird/releases/tag/v1.5.1)，下载本仓库 Release 的 **Windows x64 安装包**；系统需有 Microsoft Visual C++ 2015–2022 x64 运行库。
 2. 退出游戏，把压缩包内的 `FakeUID` 文件夹放入 `Cabbird/plugins/`。
 3. 启动游戏，在 Cabbird 启用 **自定义 UID**，输入显示文字，点击 **应用**。
 4. 按需勾选 **隐藏 UID 前缀**；点击 **还原原始值** 恢复游戏水印。
