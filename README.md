@@ -17,7 +17,7 @@
 
 ## 构建
 
-Windows x64、Visual Studio 2022 C++ 工具链、Python 3.11。在 **x64 Native Tools Command Prompt for VS 2022** 中执行：
+Windows x64、Visual Studio 2022 C++ 工具链、Python 3.11。在 PowerShell 或命令提示符中执行；构建脚本会优先使用当前 `cl.exe`，否则通过 Visual Studio Installer 自动定位 x64 工具链：
 
 ```powershell
 python -m pip install -r requirements.txt

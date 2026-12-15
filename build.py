@@ -1,6 +1,7 @@
 """Build the standalone FakeUID package with the existing MSVC toolchain."""
 from pathlib import Path
 import argparse
+import tempfile
 import hashlib
 import json
 import os
@@ -14,15 +15,62 @@ JSON_INCLUDE = ROOT / "third_party/json/include"
 OUT = ROOT / "out/FakeUID"
 
 
+def msvc_environment():
+    env = {key.upper(): value for key, value in os.environ.items()}
+    compiler = shutil.which("cl.exe", path=env.get("PATH"))
+    if compiler:
+        env["VSLANG"] = "1033"
+        return compiler, env
+
+    program_files = env.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")
+    vswhere = Path(program_files) / "Microsoft Visual Studio/Installer/vswhere.exe"
+    if not vswhere.is_file():
+        raise SystemExit("cl.exe was not found and Visual Studio Installer/vswhere.exe is unavailable")
+    query = subprocess.run([
+        str(vswhere), "-latest", "-products", "*", "-requires",
+        "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "installationPath",
+    ], check=True, capture_output=True, text=True)
+    installation = query.stdout.strip()
+    devcmd = Path(installation) / "Common7/Tools/VsDevCmd.bat"
+    if not installation or not devcmd.is_file():
+        raise SystemExit("Visual Studio x64 C++ tools or VsDevCmd.bat are missing")
+
+    bootstrap_dir = ROOT / ".temp"
+    bootstrap_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", suffix=".cmd", prefix="vsdev-", dir=bootstrap_dir,
+                                     encoding="mbcs", newline="", delete=False) as batch:
+        batch.write("@echo off\r\n")
+        batch.write(f'call "{devcmd}" -no_logo -arch=x64 -host_arch=x64 >nul\r\n')
+        batch.write("if errorlevel 1 exit /b %ERRORLEVEL%\r\nset\r\n")
+        bootstrap = Path(batch.name)
+    try:
+        setup = subprocess.run([env.get("COMSPEC", "cmd.exe"), "/d", "/c",
+                                str(bootstrap.relative_to(ROOT))], cwd=ROOT,
+                               capture_output=True, text=True, encoding="mbcs", errors="replace")
+    finally:
+        bootstrap.unlink(missing_ok=True)
+    if setup.returncode:
+        detail = setup.stderr.strip() or setup.stdout.strip()
+        raise SystemExit(f"VsDevCmd.bat failed with exit {setup.returncode}: {detail}")
+    for line in setup.stdout.splitlines():
+        if line.startswith("="):
+            continue
+        key, separator, value = line.partition("=")
+        if separator and key:
+            env[key.upper()] = value
+    env["VSLANG"] = "1033"
+    compiler = shutil.which("cl.exe", path=env.get("PATH"))
+    if not compiler:
+        raise SystemExit("VsDevCmd.bat completed without exposing x64 cl.exe")
+    return compiler, env
+
+
 def build():
     parser = argparse.ArgumentParser()
     parser.add_argument('--sdk', type=Path, default=SDK)
     args = parser.parse_args()
     assert (args.sdk / 'cabbird/sdk/cabbird_sdk.h').is_file(), 'Provide --sdk with public headers'
-    compiler = shutil.which('cl')
-    assert compiler, 'Run from an x64 Native Tools Command Prompt for Visual Studio 2022'
-    env = os.environ.copy()
-    env['VSLANG'] = '1033'
+    compiler, env = msvc_environment()
     OUT.mkdir(parents=True, exist_ok=True)
     subprocess.run([
         compiler, "/nologo", "/Brepro", "/std:c++20", "/O2",
